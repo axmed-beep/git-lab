@@ -1,2 +1,2 @@
-# Git Lab: combined version
+# Git Lab: combined repository workflow
 line 2
