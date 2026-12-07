@@ -1,2 +1,2 @@
-# Git Lab: main version
+# Git Lab: repository workflow
 line 2
