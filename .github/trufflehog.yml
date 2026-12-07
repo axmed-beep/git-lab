@@ -1,0 +1,6 @@
+detectors:
+  - name: git-lab-training-fixture
+    keywords:
+      - LAB_TRAINING_TOKEN
+    regex:
+      token: 'LAB_TRAINING_TOKEN=(gitlab_training_[a-zA-Z0-9]{16})'

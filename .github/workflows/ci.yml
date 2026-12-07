@@ -3,12 +3,44 @@ on:
   push:
     branches: [ main ]
   pull_request:
+permissions:
+  contents: read
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: Show files
         run: ls -la
       - name: Check README exists
         run: test -f README.md
+      - name: Scan tracked files with TruffleHog
+        shell: bash
+        run: |
+          work=$(mktemp -d "$RUNNER_TEMP/trufflehog.XXXXXX")
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir "$work/tree"
+          git archive HEAD | tar -xf - -C "$work/tree"
+
+          release=trufflehog_3.100.1_linux_amd64.tar.gz
+          curl --retry 3 --retry-all-errors --fail --silent --show-error --location \
+            "https://github.com/trufflesecurity/trufflehog/releases/download/v3.100.1/$release" \
+            --output "$work/$release"
+          printf '%s  %s\n' b2460688116f29ce33f1afe16d14fef3fa3db928e74ba55a6c9fed392c60ad69 "$work/$release" | sha256sum --check
+          tar -xzf "$work/$release" -C "$work" trufflehog
+
+          status=0
+          "$work/trufflehog" --no-update --no-verification --results=unverified --fail --json \
+            --config="$work/tree/.github/trufflehog.yml" filesystem "$work/tree" \
+            > "$work/findings.jsonl" 2> "$work/scanner.log" || status=$?
+          if [ "$status" -eq 183 ]; then
+            count=$(jq -s 'length' "$work/findings.jsonl")
+            echo "::error title=TruffleHog::Found $count potential secret(s) in the tracked tree."
+          elif [ "$status" -ne 0 ]; then
+            echo "::error title=TruffleHog::Scanner failed with exit code $status."
+          else
+            echo "TruffleHog: no potential secrets found in the tracked tree."
+          fi
+          exit "$status"
