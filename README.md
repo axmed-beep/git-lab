@@ -1,2 +1,2 @@
-# Git Lab: combined repository workflow
+# Git Lab: GitHub workflow and CI practice
 line 2
